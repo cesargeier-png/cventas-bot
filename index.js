@@ -7,6 +7,7 @@ const {
 } = require('firebase/firestore');
 const drop = require('./drop');
 const bencho = require('./bencho'); // 14/11/2026: «Me interesa» del catálogo + Agenda de pedidos
+const capsula = require('./capsula'); // 02/12/2026: simulación del pedido de la cápsula mayorista por volumen
 const MODO_SOLO_DROP = true; // true = el bot solo responde lo del Drop. false = bot normal (menús, catálogo).
 const app = express();
 app.use(express.json());
@@ -277,6 +278,8 @@ const depsBencho = {
   NUMERO_CIERRE_VENTA: NUMERO_CIERRE_VENTA
 };
 
+const depsCapsula = Object.assign({}, depsBencho, { setDoc, deleteDoc });
+
 const depsDrop = {
   log: function(m) { console.log(m); },
   enviar: function(numero, texto) { enviarMensaje(numero, texto); },
@@ -415,6 +418,17 @@ app.post('/webhook', function(req, res) {
           if (await drop.responderDrop(depsDrop, numeroCliente, textoRecibido)) {
             res.sendStatus(200);
             return;
+          }
+
+          // --- CÁPSULA (02/12/2026): simulación del pedido mayorista por volumen. Entra si escribe «pedido» o si ya está en curso.
+          try {
+            const perfilC = (value.contacts && value.contacts[0] && value.contacts[0].profile && value.contacts[0].profile.name) || '';
+            if (await capsula.responder(depsCapsula, numeroCliente, textoRecibido, perfilC)) {
+              res.sendStatus(200);
+              return;
+            }
+          } catch (capErr) {
+            console.log('Error en capsula: ' + capErr.message);
           }
 
           // --- BENCHO (14/11/2026): «Me interesa» del catálogo, elección 1/2, estado del pedido y «hola».
