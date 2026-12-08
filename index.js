@@ -34,6 +34,21 @@ const NUMERO_CIERRE_VENTA = '543624856124';
 // Pensado para un link wa.me con este texto precargado, mandado por flyer a la lista de mayoristas.
 const FRASE_MAYORISTA = 'mayorista';
 
+// MODO PUBLICIDAD (08/12/2026, César): mientras no haya certeza de qué ofrece Bencho, a CUALQUIER
+// mensaje responde solo este texto fijo (negocio, redes y teléfono). No lee catálogo ni precios.
+// Para volver al Bencho completo: poner MODO_PUBLICIDAD = false y subir.
+const MODO_PUBLICIDAD = true;
+const PUBLICIDAD_ENVIADA = new Map();
+const TEXTO_PUBLICIDAD =
+  '¡Hola! 👋 Gracias por escribir a *C-VENTAS*.\n\n' +
+  'Somos revendedores de tecnología y artículos de interés, con más de 12 años trabajando en la zona: celulares, informática, audio, consolas y más.\n\n' +
+  '🛠️ En este momento estamos actualizando nuestra tienda digital.\n\n' +
+  '📲 Seguinos y enterate de las novedades:\n\n' +
+  '📸 Instagram:\n' + INSTAGRAM_LINK + '\n\n' +
+  '💬 Sumate a nuestro grupo de clientes especiales:\n' + GRUPO_OFERTAS_LINK + '\n\n' +
+  '📞 Atención personalizada:\nhttps://wa.me/5493624742635\n\n' +
+  '¡Gracias por elegirnos! 🙌';
+
 // Mismo proyecto Firebase que ya usan sincronizar_proveedores.html / actualizador_precios_v1.html / revisar_alertas.html / catalogo_bot.html (c-ventas)
 const firebaseConfig = {
   apiKey: "AIzaSyDWqn3olCsE83ZvMg_PLWRAGHmCuGMOi0M",
@@ -404,6 +419,14 @@ app.post('/webhook', function(req, res) {
           const numeroCliente = mensaje.from; // número de quien escribió
           const textoRecibido = mensaje.text && mensaje.text.body; // undefined si no es mensaje de texto (ej. imagen, audio)
           const textoNormalizado = (textoRecibido || '').trim().toLowerCase();
+
+          if (MODO_PUBLICIDAD) {
+            // Una sola vez cada 12 h por cliente (en memoria, sin Firebase): si manda varios mensajes seguidos no se le repite.
+            const ahoraPub = Date.now(), ultPub = PUBLICIDAD_ENVIADA.get(numeroCliente) || 0;
+            if (ahoraPub - ultPub > 12 * 3600 * 1000) { PUBLICIDAD_ENVIADA.set(numeroCliente, ahoraPub); enviarMensaje(numeroCliente, TEXTO_PUBLICIDAD); }
+            res.sendStatus(200);
+            return;
+          }
 
           const esVolver = textoNormalizado === 'volver';
           // Frase mayorista: corta cualquier flujo en curso y arranca (o reinicia) el modo mayorista,
