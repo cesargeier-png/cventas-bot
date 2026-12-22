@@ -11,7 +11,8 @@ const capsula = require('./capsula'); // 02/12/2026: simulación del pedido de l
 const MODO_SOLO_DROP = true; // true = el bot solo responde lo del Drop. false = bot normal (menús, catálogo).
 const app = express();
 app.use(express.json());
-app.use(express.static('.'));
+// 22/12/2026 seguridad: solo se muestra el archivo de verificación de Meta; antes se podía bajar el código del bot.
+app.get('/opoc76nzl70bblpisnlvr50gwqsaav.html', function(req, res) { res.sendFile(__dirname + '/opoc76nzl70bblpisnlvr50gwqsaav.html'); });
 
 const VERIFY_TOKEN = 'cventas2024';
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN; // token de acceso, cargado como variable de entorno en Render
